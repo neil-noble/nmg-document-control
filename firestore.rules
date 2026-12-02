@@ -1,7 +1,7 @@
 rules_version = '2';
-// SHARED Firebase project nmg-hygiene-planner. This file is identical in BOTH repos:
-//   C:\claude\NMG Hygiene Planner\firestore.rules  and  C:\claude\NMG Document Control\firestore.rules
-// Deploying either one replaces the whole ruleset, so edit both together.
+// SHARED Firebase project nmg-hygiene-planner. This file is identical in ALL THREE repos:
+//   C:\claude\NMG Hygiene Planner, C:\claude\NMG Document Control and C:\claude\NMG MSMS Tracker (firestore.rules)
+// Deploying any one replaces the whole ruleset, so edit all three together.
 service cloud.firestore {
   match /databases/{database}/documents {
     // --- NMG Hygiene Planner: anyone may read; only the hygiene team login may write well-formed entries.
@@ -28,6 +28,31 @@ service cloud.firestore {
       allow delete: if request.auth != null
         && request.auth.token.email == 'doccontrol@nmg-hygiene-planner.web.app'
         && col == 'decisions';
+    }
+    // --- NMG MSMS Compliance Tracker: private. Only the msms team login may read or write.
+    match /apps/msms/actions/{id} {
+      allow read: if request.auth != null && request.auth.token.email == 'msms@nmg-hygiene-planner.web.app';
+      allow create, update: if request.auth != null
+        && request.auth.token.email == 'msms@nmg-hygiene-planner.web.app'
+        && id.matches('^A[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(['status', 'done', 'note', 'by', 'at'])
+        && request.resource.data.status in ['Not started', 'In progress', 'Blocked', 'Complete']
+        && request.resource.data.done is string && request.resource.data.done.size() <= 10
+        && request.resource.data.note is string && request.resource.data.note.size() <= 500
+        && request.resource.data.by is string && request.resource.data.by.size() <= 40
+        && request.resource.data.at is string && request.resource.data.at.size() <= 40;
+      allow delete: if false;
+    }
+    match /apps/msms/log/{id} {
+      allow read: if request.auth != null && request.auth.token.email == 'msms@nmg-hygiene-planner.web.app';
+      allow create: if request.auth != null
+        && request.auth.token.email == 'msms@nmg-hygiene-planner.web.app'
+        && request.resource.data.keys().hasOnly(['id', 'by', 'at', 'what'])
+        && request.resource.data.id is string && request.resource.data.id.size() <= 4
+        && request.resource.data.by is string && request.resource.data.by.size() <= 40
+        && request.resource.data.at is string && request.resource.data.at.size() <= 40
+        && request.resource.data.what is string && request.resource.data.what.size() <= 200;
+      allow update, delete: if false;
     }
     match /{document=**} {
       allow read, write: if false;

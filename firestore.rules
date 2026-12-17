@@ -5,9 +5,9 @@ rules_version = '2';
 // Deploying any one replaces the whole ruleset, so edit all four together.
 service cloud.firestore {
   match /databases/{database}/documents {
-    // --- NMG Hygiene Planner: anyone may read; only the hygiene team login may write well-formed entries.
+    // --- NMG Hygiene Planner: private since 2026-12-18 (team password). Only the hygiene team login may read or write.
     match /years/{year}/entries/{key} {
-      allow read: if true;
+      allow read: if request.auth != null && request.auth.token.email == 'team@nmg-hygiene-planner.web.app';
       allow create, update: if request.auth != null
         && request.auth.token.email == 'team@nmg-hygiene-planner.web.app'
         && year.matches('^20[0-9][0-9]$')
